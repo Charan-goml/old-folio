@@ -115,6 +115,13 @@ input[type=range]{accent-color:var(--accent);width:130px}
 .drop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:color-mix(in srgb, var(--desk) 82%, transparent);backdrop-filter:blur(3px)}
 .drop div{border:2px dashed var(--accent);border-radius:14px;padding:40px 56px;font-family:var(--font-display);font-size:28px;color:var(--accent);background:var(--chip)}
 
+.pager{flex-wrap:wrap}
+#fs{margin-left:8px}
+body.fs .bar, body.fs .meta{display:none}
+body.fs .stage{padding-block:28px 0}
+body.fs .pager{padding-block:10px 4px}
+body.fs .status{min-height:0;margin:0}
+
 @media (max-width:760px){
   .brand h1{font-size:26px}
   .controls{gap:10px 14px}
@@ -169,6 +176,10 @@ input[type=range]{accent-color:var(--accent);width:130px}
   <button class="btn" id="prev" type="button" aria-label="Previous page">‹ Back</button>
   <span class="label" id="label">Cover</span>
   <button class="btn" id="next" type="button" aria-label="Next page">Turn ›</button>
+  <button class="btn" id="fs" type="button" aria-pressed="false" title="Full screen (F)">
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Full screen</span>
+  </button>
 </nav>
 <p class="meta" id="meta">Showing a sample book, <b>A Pocket Herbal of the Mints</b>. Open or drop your own PDF to bind it. Your file stays in this browser.</p>
 <p class="status" id="status" aria-live="polite"></p>
@@ -402,7 +413,8 @@ function layout(){
   L.hidden = single;
   const cols = single?1:2, aspect=state.source.aspect;
   const top = stage.getBoundingClientRect().top + window.scrollY;
-  const availH = Math.max(320, window.innerHeight - top - 175);
+  const fs = document.body.classList.contains('fs');
+  const availH = Math.max(320, window.innerHeight - top - (fs ? 100 : 175));
   const availW = stage.clientWidth - 40;
   let pw = Math.min(availW/cols, availH*aspect); pw=Math.floor(Math.max(150,pw));
   book.style.setProperty('--cols', cols);
@@ -512,11 +524,38 @@ document.addEventListener('keydown', e=>{
   if (e.target.matches('input')) return;
   if (e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); flip(1); }
   if (e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); flip(-1); }
+  if ((e.key==='f'||e.key==='F') && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); toggleFs(); }
+  if (e.key==='Escape' && document.body.classList.contains('fs') && !document.fullscreenElement){ document.body.classList.remove('fs'); syncFs(); }
 });
 let t;
 $('#age').addEventListener('input', e=>{ $('#ageOut').textContent=e.target.value; clearTimeout(t); t=setTimeout(()=>{ state.settings.age=+e.target.value; show(); },160); });
 document.querySelectorAll('input[name=paper]').forEach(r=>r.addEventListener('change', e=>{ state.settings.paper=e.target.value; show(); }));
-let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ const was=state.single; layout(); if (was!==state.single) show(); else updatePager(); },120); });
+function relayout(){ if (!state.source) return; const was=state.single; layout(); if (was!==state.single) show(); else updatePager(); }
+let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(relayout,120); });
+
+/* full screen: real fullscreen where the browser allows it, otherwise a distraction-free reading mode */
+const fsBtn=$('#fs');
+function syncFs(){
+  const on=document.body.classList.contains('fs');
+  fsBtn.querySelector('span').textContent = on ? 'Exit full screen' : 'Full screen';
+  fsBtn.setAttribute('aria-pressed', String(on));
+  clearTimeout(rt); rt=setTimeout(relayout,60);
+}
+async function toggleFs(){
+  if (!document.body.classList.contains('fs')){
+    document.body.classList.add('fs');
+    try{ const el=document.documentElement; if (el.requestFullscreen) await el.requestFullscreen(); else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen(); }catch(e){}
+  } else {
+    document.body.classList.remove('fs');
+    try{ if (document.fullscreenElement) await document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); }catch(e){}
+  }
+  syncFs();
+}
+fsBtn.addEventListener('click', toggleFs);
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev, ()=>{
+  if (!(document.fullscreenElement||document.webkitFullscreenElement)) document.body.classList.remove('fs');
+  syncFs();
+}));
 
 const drop=$('#drop'); let depth=0;
 addEventListener('dragenter', e=>{ if ([...(e.dataTransfer?.types||[])].includes('Files')){ depth++; drop.hidden=false; } });
