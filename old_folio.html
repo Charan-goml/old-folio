@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Old Folio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Spectral:wght@400;500;600&display=swap">
+<style>
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Layout: a reading desk. Slim control bar on top, the bound book centred, a quiet pager beneath. */
+:root{
+  --desk:#efe9df;
+  --desk-deep:#ddd3c4;
+  --fg:#33261a;
+  --muted:#7a6650;
+  --accent:#8a5a2b;
+  --accent-fg:#fbf4e8;
+  --chip:#f6f0e6;
+  --line:#cbb89c;
+  --shadow:rgba(60,38,15,.38);
+  /* the book itself looks the same in either theme */
+  --cloth:#4a3122;
+  --cloth-hi:#6e4a33;
+  --endpaper:#d8c19a;
+  --endpaper-ink:#b8996c;
+  --paper:#e0caa0;
+  --font-display:"IM Fell English SC","Iowan Old Style",Georgia,serif;
+  --font-italic:"IM Fell English","Iowan Old Style",Georgia,serif;
+  --font-body:"Spectral",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --desk:#1d1713; --desk-deep:#120e0b; --fg:#eee2cf; --muted:#ad9a80;
+    --accent:#d9a66a; --accent-fg:#22170d; --chip:#2a211a; --line:#4b3c2e;
+    --shadow:rgba(0,0,0,.65); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --desk:#1d1713; --desk-deep:#120e0b; --fg:#eee2cf; --muted:#ad9a80;
+  --accent:#d9a66a; --accent-fg:#22170d; --chip:#2a211a; --line:#4b3c2e;
+  --shadow:rgba(0,0,0,.65); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:radial-gradient(120% 90% at 50% 35%, var(--desk) 0%, var(--desk-deep) 100%) fixed, var(--desk);
+  color:var(--fg); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  min-height:100vh; display:flex; flex-direction:column;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:0 20px;
+}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;padding-block:18px 14px;max-width:1280px;width:100%;margin-inline:auto}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;min-width:0}
+.brand h1{font-family:var(--font-display);font-weight:400;font-size:30px;letter-spacing:.02em;margin:0;line-height:1}
+.brand p{margin:0;font-family:var(--font-italic);font-style:italic;color:var(--muted);font-size:16px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+
+.btn{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--font-body);padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer;transition:transform .15s, background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#file:focus-visible + .btn{outline:2px solid var(--accent);outline-offset:2px}
+
+.ctl{display:flex;align-items:center;gap:10px}
+.ctl label,.seg legend{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ctl output{font-variant-numeric:tabular-nums;min-width:2.2ch;font-size:13px;color:var(--muted)}
+input[type=range]{accent-color:var(--accent);width:130px}
+
+.seg{display:flex;align-items:center;gap:8px;border:0;margin:0;padding:0}
+.seg legend{float:left;margin-right:4px}
+.seg .opts{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--chip)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.seg span i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.25);display:inline-block}
+.seg input:checked+span{background:var(--accent);color:var(--accent-fg)}
+
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding-block:26px 10px;overflow:hidden;min-height:340px}
+.book{position:relative;display:grid;grid-template-columns:repeat(var(--cols,2),var(--pw,360px));height:var(--ph,500px);perspective:2800px}
+.book::before{content:"";position:absolute;inset:-11px -13px;border-radius:5px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, var(--cloth-hi), var(--cloth) 18%);
+  box-shadow:0 38px 60px -26px var(--shadow), 0 10px 22px -12px var(--shadow)}
+.page{position:relative;width:var(--pw,360px);height:var(--ph,500px);background:var(--paper);overflow:hidden;cursor:pointer}
+.page canvas,.face canvas{display:block;width:100%;height:100%;object-fit:contain}
+.page.left{box-shadow:-1px 0 0 rgba(0,0,0,.08) inset}
+.page::after,.face::after{content:"";position:absolute;inset:0;pointer-events:none}
+.page.left::after{background:linear-gradient(270deg, rgba(60,35,12,.32) 0%, rgba(60,35,12,.09) 4%, transparent 11%), linear-gradient(90deg, rgba(255,240,210,.12), transparent 3%)}
+.page.right::after{background:linear-gradient(90deg, rgba(60,35,12,.30) 0%, rgba(60,35,12,.08) 4%, transparent 11%), linear-gradient(270deg, rgba(255,240,210,.12), transparent 3%)}
+.book.single .page.right::after{background:linear-gradient(90deg, rgba(60,35,12,.2) 0%, transparent 5%)}
+.page.blank,.face.blank{cursor:default;background:
+    radial-gradient(circle at 25% 30%, var(--endpaper-ink) 0 1.5px, transparent 2px) 0 0/22px 22px,
+    radial-gradient(circle at 75% 80%, var(--endpaper-ink) 0 1.5px, transparent 2px) 0 0/22px 22px,
+    var(--endpaper)}
+.page.blank canvas,.face.blank canvas{visibility:hidden}
+.leaf{position:absolute;top:0;width:var(--pw);height:var(--ph);transform-style:preserve-3d;z-index:5;pointer-events:none}
+.leaf .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--paper);overflow:hidden}
+.leaf .back{transform:rotateY(180deg)}
+.leaf .front::after{background:linear-gradient(90deg, rgba(60,35,12,.24), transparent 10%)}
+.leaf .back::after{background:linear-gradient(270deg, rgba(60,35,12,.24), transparent 10%)}
+
+.pager{display:flex;align-items:center;justify-content:center;gap:18px;padding-block:22px 6px}
+.pager .label{font-family:var(--font-italic);font-style:italic;font-size:17px;min-width:12ch;text-align:center;font-variant-numeric:tabular-nums}
+.meta{margin:0 auto;text-align:center;color:var(--muted);font-size:13px;max-width:62ch}
+.meta b{font-weight:500;color:var(--fg)}
+.status{margin:6px auto 0;text-align:center;font-size:13px;color:var(--accent);min-height:1.5em}
+.status.err{color:#b4472f}
+
+.drop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:color-mix(in srgb, var(--desk) 82%, transparent);backdrop-filter:blur(3px)}
+.drop div{border:2px dashed var(--accent);border-radius:14px;padding:40px 56px;font-family:var(--font-display);font-size:28px;color:var(--accent);background:var(--chip)}
+
+@media (max-width:760px){
+  .brand h1{font-size:26px}
+  .controls{gap:10px 14px}
+  input[type=range]{width:100px}
+  .stage{padding-block:20px 6px}
+}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+
+
+<header class="bar">
+  <div class="brand">
+    <h1>Old Folio</h1>
+    <p>Any PDF, bound in sun‑browned old pages.</p>
+  </div>
+  <div class="controls">
+    <input type="file" id="file" class="vh" accept="application/pdf,.pdf">
+    <label class="btn primary" for="file">
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V2M4.5 5.5 8 2l3.5 3.5M2.5 10.5v3h11v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Open a PDF
+    </label>
+    <div class="ctl">
+      <label for="age">Age</label>
+      <input type="range" id="age" min="0" max="100" value="60">
+      <output id="ageOut" for="age">60</output>
+    </div>
+    <fieldset class="seg">
+      <legend>Paper</legend>
+      <div class="opts">
+        <label><input type="radio" name="paper" id="p-parch" value="parchment" checked><span><i style="background:#e2c99c"></i>Parchment</span></label>
+        <label><input type="radio" name="paper" id="p-honey" value="honey"><span><i style="background:#dcb67c"></i>Honey</span></label>
+        <label><input type="radio" name="paper" id="p-mint" value="mint"><span><i style="background:#ddeee1"></i>Mint</span></label>
+      </div>
+    </fieldset>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <div class="book" id="book" aria-label="Book view">
+    <div class="page left blank" id="leftPage"><canvas></canvas></div>
+    <div class="page right" id="rightPage"><canvas></canvas></div>
+    <div class="leaf" id="leaf" hidden>
+      <div class="face front"><canvas></canvas></div>
+      <div class="face back"><canvas></canvas></div>
+    </div>
+  </div>
+</main>
+
+<nav class="pager" aria-label="Page navigation">
+  <button class="btn" id="prev" type="button" aria-label="Previous page">‹ Back</button>
+  <span class="label" id="label">Cover</span>
+  <button class="btn" id="next" type="button" aria-label="Next page">Turn ›</button>
+</nav>
+<p class="meta" id="meta">Showing a sample book, <b>A Pocket Herbal of the Mints</b>. Open or drop your own PDF to bind it. Your file stays in this browser.</p>
+<p class="status" id="status" aria-live="polite"></p>
+<div class="drop" id="drop" hidden><div>Drop to bind this PDF</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const pdfjs = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+if (pdfjs) pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PAPERS = {
+  parchment: { paper:[230,210,170], edge:[176,128,72],  ink:[38,30,22],  spot:[150,100,55]  },
+  honey:     { paper:[224,192,140], edge:[160,104,50],  ink:[42,30,18],  spot:[140,85,40]   },
+  mint:      { paper:[222,238,225], edge:[190,209,183], ink:[27,55,45],  spot:[150,138,92]  },
+};
+
+const state = {
+  source:null, gen:0, spread:0, page:0, single:false,
+  settings:{ age:60, paper:'parchment' },
+  srcCache:new Map(), outCache:new Map(), busy:false, renderH:1400,
+};
+
+const mk = (w,h) => { const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
+function rng(seed){ let s = seed>>>0 || 1; return () => { s ^= s<<13; s>>>=0; s ^= s>>>17; s ^= s<<5; s>>>=0; return s/4294967296; }; }
+function trim(map, max){ while (map.size > max) map.delete(map.keys().next().value); }
+
+/* ---------- ageing filter ---------- */
+function field(w,h,cell,rnd){
+  const cw=Math.ceil(w/cell)+2, ch=Math.ceil(h/cell)+2;
+  const s=mk(cw,ch), sx=s.getContext('2d'), id=sx.createImageData(cw,ch);
+  for (let i=0;i<cw*ch;i++){ const v=rnd()*255; id.data[i*4]=v; id.data[i*4+3]=255; }
+  sx.putImageData(id,0,0);
+  const b=mk(w,h), bx=b.getContext('2d',{willReadFrequently:true});
+  bx.imageSmoothingEnabled=true; bx.imageSmoothingQuality='high';
+  bx.drawImage(s,0,0,cw,ch,-cell,-cell,cw*cell,ch*cell);
+  return bx.getImageData(0,0,w,h).data;
+}
+function ageCanvas(src, settings, seed){
+  const w=src.width, h=src.height, out=mk(w,h);
+  const ctx=out.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(src,0,0);
+  const img=ctx.getImageData(0,0,w,h), d=img.data;
+  const rnd=rng(seed*7919+13);
+  const P=PAPERS[settings.paper]||PAPERS.mint, a=settings.age/100;
+  const coarse=field(w,h,Math.round(w/6),rnd), fine=field(w,h,Math.max(8,Math.round(w/40)),rnd);
+  const [pr0,pr1,pr2]=P.paper, [pe0,pe1,pe2]=P.edge, [k0,k1,k2]=P.ink;
+  const fade=0.03+a*0.32, grain=5+a*16, keepC=0.5*(1-a*0.55);
+  let gs=(seed*2654435761)>>>0||7;
+  for (let y=0;y<h;y++){
+    const ny=Math.abs(y/h*2-1);
+    for (let x=0;x<w;x++){
+      const i=(y*w+x)*4, r=d[i], g=d[i+1], b=d[i+2];
+      const L=(0.299*r+0.587*g+0.114*b)/255;
+      const nx=Math.abs(x/w*2-1), em=nx>ny?nx:ny;
+      let e=em>0.6?(em-0.6)/0.4:0; e*=e;
+      const m=(coarse[i]*0.65+fine[i]*0.35)/255;
+      let pt=e*(0.3+0.7*a)+(m-0.45)*0.95*a; pt=pt<0?0:pt>1?1:pt;
+      const R0=pr0+(pe0-pr0)*pt, G0=pr1+(pe1-pr1)*pt, B0=pr2+(pe2-pr2)*pt;
+      let ink=1-L; ink=ink*(1-fade*(0.55+0.9*m)); if(ink<0) ink=0;
+      const gray=L*255, kc=keepC*ink;
+      gs^=gs<<13; gs>>>=0; gs^=gs>>>17; gs^=gs<<5; gs>>>=0;
+      const n=((gs/4294967296)-0.5)*grain;
+      d[i]  =R0+(k0-R0)*ink+(r-gray)*kc+n;
+      d[i+1]=G0+(k1-G0)*ink+(g-gray)*kc+n;
+      d[i+2]=B0+(k2-B0)*ink+(b-gray)*kc+n*0.9;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  // foxing: small rust-green spots, gathered toward the edges
+  ctx.globalCompositeOperation='multiply';
+  const [s0,s1,s2]=P.spot, unit=w/1000, spots=Math.round(a*a*26);
+  for (let k=0;k<spots;k++){
+    const edgeBias=rnd()<0.65;
+    const x=edgeBias?(rnd()<0.5?rnd()*w*0.18:w-rnd()*w*0.18):rnd()*w;
+    const y=edgeBias&&rnd()<0.5?(rnd()<0.5?rnd()*h*0.14:h-rnd()*h*0.14):rnd()*h;
+    const rad=(2+rnd()*rnd()*16)*unit, al=0.12+rnd()*0.3*a;
+    const gr=ctx.createRadialGradient(x,y,0,x,y,rad);
+    gr.addColorStop(0,`rgba(${s0},${s1},${s2},${al})`); gr.addColorStop(1,`rgba(${s0},${s1},${s2},0)`);
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(x,y,rad,0,Math.PI*2); ctx.fill();
+  }
+  if (a>0.45 && rnd()<0.4){ // an old tea-cup ring
+    const x=w*(0.2+rnd()*0.6), y=h*(0.15+rnd()*0.7), rad=w*(0.09+rnd()*0.05);
+    ctx.lineWidth=5*unit; ctx.strokeStyle=`rgba(${s0},${s1},${s2},${0.07+a*0.06})`;
+    ctx.beginPath(); ctx.arc(x,y,rad,rnd(),Math.PI*1.7+rnd()); ctx.stroke();
+    ctx.fillStyle=`rgba(${s0},${s1},${s2},0.035)`; ctx.beginPath(); ctx.arc(x,y,rad,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalCompositeOperation='source-over';
+  return out;
+}
+
+/* ---------- sources ---------- */
+function pdfSource(doc, name){
+  return {
+    name, count:doc.numPages, aspect:0.707,
+    async init(){ const p=await doc.getPage(1); const v=p.getViewport({scale:1}); this.aspect=v.width/v.height; },
+    async getPage(i){
+      const page=await doc.getPage(i+1);
+      const v1=page.getViewport({scale:1});
+      const scale=Math.min(state.renderH/v1.height, 2600/v1.width);
+      const vp=page.getViewport({scale});
+      const c=mk(Math.round(vp.width),Math.round(vp.height)), x=c.getContext('2d');
+      x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+      await page.render({canvasContext:x, viewport:vp}).promise;
+      return c;
+    }
+  };
+}
+
+function sampleSource(){
+  const W=1000, H=1414, M=118, BOOK='A Pocket Herbal of the Mints';
+  const rom=(s,st='')=>`${st} ${s}px "IM Fell English", Georgia, serif`;
+  const sc=s=>`${s}px "IM Fell English SC", Georgia, serif`;
+  function centre(x,t,y,font){ x.font=font; x.textAlign='center'; x.fillText(t,W/2,y); x.textAlign='left'; }
+  function rule(x,y,w=180){ x.fillRect(W/2-w/2,y,w,1.6); }
+  function chrome(x,n){ centre(x,BOOK.toUpperCase(),86,sc(19)); x.globalAlpha=.6; rule(x,104,W-2*M); x.globalAlpha=1; centre(x,String(n),H-74,rom(24)); }
+  function para(x,text,y,{size=29,lh=1.45,indent=44,drop=false}={}){
+    const width=W-2*M; x.font=rom(size);
+    let words=text.split(/\s+/), capW=0, capLines=0;
+    if (drop){
+      const ch=words[0][0]; words[0]=words[0].slice(1); if(!words[0]) words.shift();
+      x.font=rom(size*3.55); x.fillText(ch,M-2,y+size+size*lh*2);
+      capW=x.measureText(ch).width+12; capLines=3; x.font=rom(size);
+    }
+    const avail=i=>width-(i<capLines?capW:0)-(i===0&&!drop?indent:0);
+    const lines=[]; let cur=[];
+    for (const w of words){ const t=[...cur,w].join(' '); if (cur.length && x.measureText(t).width>avail(lines.length)){ lines.push(cur); cur=[w]; } else cur.push(w); }
+    if (cur.length) lines.push(cur);
+    lines.forEach((ln,i)=>{
+      const lx=M+(i<capLines?capW:0)+(i===0&&!drop?indent:0), by=y+size+i*size*lh;
+      if (i<lines.length-1 && ln.length>1){
+        const tw=ln.reduce((s,w)=>s+x.measureText(w).width,0), gap=(avail(i)-tw)/(ln.length-1);
+        let cx=lx; ln.forEach(w=>{ x.fillText(w,cx,by); cx+=x.measureText(w).width+gap; });
+      } else x.fillText(ln.join(' '),lx,by);
+    });
+    return y+Math.max(lines.length,capLines)*size*lh+size*0.55;
+  }
+  function chapter(x,num,title,latin,y=190){
+    centre(x,num,y,sc(30)); centre(x,title,y+62,sc(52)); centre(x,latin,y+108,rom(27,'italic'));
+    rule(x,y+136,120); return y+176;
+  }
+  function sprig(x,cx,cy,s){
+    x.save(); x.translate(cx,cy); x.scale(s,s); x.lineCap='round';
+    x.lineWidth=3.2; x.beginPath(); x.moveTo(0,120); x.bezierCurveTo(4,60,-4,0,0,-120); x.stroke();
+    const leaf=(px,py,ang,len)=>{ x.save(); x.translate(px,py); x.rotate(ang);
+      x.beginPath(); x.moveTo(0,0); x.bezierCurveTo(len*0.3,-len*0.32,len*0.8,-len*0.26,len,0); x.bezierCurveTo(len*0.8,len*0.26,len*0.3,len*0.32,0,0); x.fill();
+      x.globalCompositeOperation='destination-out'; x.lineWidth=1.6; x.beginPath(); x.moveTo(4,0); x.lineTo(len*0.88,0);
+      for (let v=0.25;v<0.85;v+=0.17){ x.moveTo(len*v,0); x.lineTo(len*(v+0.12),-len*0.14); x.moveTo(len*v,0); x.lineTo(len*(v+0.12),len*0.14); }
+      x.stroke(); x.restore(); };
+    [[-110,-0.5,70],[-110,Math.PI+0.5,70],[-40,-0.35,92],[-40,Math.PI+0.35,92],[40,-0.25,104],[40,Math.PI+0.25,104]].forEach(([py,a,l])=>leaf(0,py,a,l));
+    for (let k=0;k<5;k++){ x.beginPath(); x.arc(Math.sin(k*1.7)*7,-128-k*13,7-k*0.8,0,Math.PI*2); x.fill(); }
+    x.restore();
+  }
+  const pages=[
+    x=>{ x.lineWidth=1.6; x.strokeRect(M-34,M-34,W-2*M+68,H-2*M+68); x.strokeRect(M-26,M-26,W-2*M+52,H-2*M+52);
+      centre(x,'A POCKET HERBAL',300,sc(66)); centre(x,'of the',372,rom(38,'italic')); centre(x,'Mints',492,rom(128));
+      rule(x,540,220); sprig(x,W/2,770,1.25);
+      centre(x,'Being plain Notes on the Genus Mentha,',1010,rom(31,'italic'));
+      centre(x,'as grown in a Kitchen Garden',1054,rom(31,'italic'));
+      centre(x,'SAMPLE EDITION',1188,sc(24)); centre(x,'Printed for the Old Folio',1226,rom(24,'italic')); },
+    x=>{ chrome(x,'iii'); let y=chapter(x,'','Preface','to the Reader');
+      y=para(x,'Few plants ask so little and give so much as the mints. A single root set by the kitchen door will, within two summers, furnish the cook, the apothecary and the tea table alike, and will very likely try to furnish the neighbour as well.',y,{drop:true});
+      y=para(x,'These pages are no learned treatise. They are the notes of a gardener who has grown, cut, dried and, on more than one occasion, dug out the commoner kinds, and who wishes to spare the reader a few of the same lessons.',y);
+      para(x,'The plants are taken in the order a beginner is likely to meet them: first the sharp peppermint, then the gentler spearmint, then their wild parent of the ditches and stream banks.',y); },
+    x=>{ chrome(x,'1'); let y=chapter(x,'Chapter I.','Peppermint','Mentha × piperita');
+      y=para(x,'Peppermint is not a true species at all but a hybrid, the child of water mint and spearmint, and for that reason it seldom sets good seed. It must be raised from runners or from cuttings, which root readily in a jar of water on the sill.',y,{drop:true});
+      y=para(x,'Its stems are often tinged with purple and its leaves are dark, smooth and pointed. Crush one and the cold bite of menthol rises at once; it is this cooling quality that makes it the mint of the sick-room and the after-dinner cup.',y);
+      para(x,'Cut it just as the flower spikes begin to show, when the oil is strongest, and hang it in small bunches somewhere dry and shaded.',y); },
+    x=>{ chrome(x,'2'); let y=chapter(x,'Chapter II.','Spearmint','Mentha spicata');
+      y=para(x,'Spearmint is the mint of the garden sauce and the summer jug. Its leaves are paler, sharply toothed and wrinkled, and they sit close upon the stem with hardly any stalk at all.',y,{drop:true});
+      y=para(x,'Its flavour is sweeter and rounder than that of peppermint, for it carries little menthol; the scent comes instead from a compound the chemists call carvone, which it shares, curiously, with the caraway seed.',y);
+      para(x,'It is the hardier of the two and will forgive a poorer soil, though it is happiest with its feet a little damp and its head in the sun for half the day.',y); },
+    x=>{ chrome(x,'3'); let y=chapter(x,'Chapter III.','Water Mint','Mentha aquatica');
+      y=para(x,'Walk along any slow stream in late summer and you will smell water mint before you see it. It grows at the very edge of the water and sometimes in it, and it bears its lilac flowers in round heads at the tops of the stems rather than in spikes.',y,{drop:true});
+      y=para(x,'It is the wild parent of peppermint and has something of the same sharpness, softened by a muddy, green note that some find pleasant and others do not.',y);
+      para(x,'A pot of it may be sunk at the margin of a garden pond, where it will soften the hard edge and draw the bees all through August.',y); },
+    x=>{ chrome(x,'4'); let y=chapter(x,'Chapter IV.','Of Keeping Mint in Bounds','with a Table of Cutting');
+      y=para(x,'Every mint spreads by creeping stems that run just under the soil, and given a free bed they will take it entire. The surest remedy is to grow each kind in its own sunken pot or bottomless bucket, with the rim left proud of the ground by a finger’s width.',y,{drop:true});
+      y+=10; const rows=[['When','Task'],['March','Lift and divide old clumps'],['May–June','Pinch tips to keep plants bushy'],['July','First cut, before flowering'],['September','Second cut; pot runners for winter'],['November','Cut back to the ground']];
+      x.lineWidth=1.2; rows.forEach((r,i)=>{ const by=y+i*52; x.font=i?rom(27):sc(25); x.fillText(r[0],M+16,by+34); x.fillText(r[1],M+250,by+34);
+        x.globalAlpha=i?0.35:0.8; x.fillRect(M,by+50,W-2*M,i?1:1.6); x.globalAlpha=1; }); },
+    x=>{ chrome(x,'5'); let y=chapter(x,'','Colophon','a note on this edition',230);
+      y=para(x,'This little book is a sample, set here so that the binding has something to show. Open any PDF of your own, or drop it onto the page, and it will be bound in these same sun-browned leaves.',y+20);
+      y=para(x,'Slide the Age control to fade the ink and spot the paper, and choose a paper to change the tint. Your file is read by this page alone and is never sent anywhere.',y);
+      sprig(x,W/2,y+210,0.9); },
+  ];
+  return { name:BOOK, count:pages.length, aspect:W/H, sample:true, async init(){},
+    async getPage(i){ const c=mk(W,H), x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.fillStyle=x.strokeStyle='#141414'; pages[i](x); return c; } };
+}
+
+/* ---------- page pipeline ---------- */
+async function srcPage(i){
+  const g=state.gen, key=g+':'+i;
+  if (!state.srcCache.has(key)) state.srcCache.set(key, state.source.getPage(i));
+  trim(state.srcCache, 10);
+  return state.srcCache.get(key);
+}
+async function aged(i){
+  const s=state.settings, key=`${state.gen}:${i}:${s.age}:${s.paper}`;
+  if (!state.outCache.has(key)){
+    state.outCache.set(key, (async()=>{ const src=await srcPage(i); await new Promise(r=>setTimeout(r)); return ageCanvas(src,s,i+1); })());
+    trim(state.outCache, 12);
+  }
+  return state.outCache.get(key);
+}
+function paint(slot, canvasOrNull){
+  const el=slot.querySelector('canvas');
+  if (!canvasOrNull){ slot.classList.add('blank'); return; }
+  slot.classList.remove('blank');
+  el.width=canvasOrNull.width; el.height=canvasOrNull.height;
+  el.getContext('2d').drawImage(canvasOrNull,0,0);
+}
+const has = i => i>=0 && i<state.source.count;
+const get = async i => has(i) ? aged(i) : null;
+
+/* ---------- view ---------- */
+const book=$('#book'), L=$('#leftPage'), R=$('#rightPage'), leaf=$('#leaf'), front=leaf.querySelector('.front'), back=leaf.querySelector('.back');
+const maxSpread = () => Math.floor(state.source.count/2);
+
+function layout(){
+  const stage=$('#stage');
+  const single = stage.clientWidth < 760;
+  if (single !== state.single){
+    if (single) state.page = Math.max(0, state.spread*2-1);
+    else state.spread = Math.floor((state.page+1)/2);
+    state.single = single;
+  }
+  book.classList.toggle('single', single);
+  L.hidden = single;
+  const cols = single?1:2, aspect=state.source.aspect;
+  const top = stage.getBoundingClientRect().top + window.scrollY;
+  const availH = Math.max(320, window.innerHeight - top - 175);
+  const availW = stage.clientWidth - 40;
+  let pw = Math.min(availW/cols, availH*aspect); pw=Math.floor(Math.max(150,pw));
+  book.style.setProperty('--cols', cols);
+  book.style.setProperty('--pw', pw+'px');
+  book.style.setProperty('--ph', Math.round(pw/aspect)+'px');
+  leaf.style.setProperty('--pw', pw+'px');
+}
+
+function updatePager(){
+  const n=state.source.count; let txt;
+  if (state.single){ txt = `Page ${state.page+1} of ${n}`; $('#prev').disabled = state.page<=0; $('#next').disabled = state.page>=n-1; }
+  else {
+    const l=state.spread*2-1, r=state.spread*2;
+    txt = !has(l) ? `Page 1 of ${n}` : !has(r) ? `Page ${l+1} of ${n}` : `Pages ${l+1}–${r+1} of ${n}`;
+    $('#prev').disabled = state.spread<=0; $('#next').disabled = state.spread>=maxSpread();
+  }
+  $('#label').textContent = txt;
+}
+
+async function show(){
+  const g=state.gen; status('Ageing pages…');
+  try{
+    if (state.single){ const c=await get(state.page); if (g!==state.gen) return; paint(R,c); }
+    else { const [l,r]=await Promise.all([get(state.spread*2-1), get(state.spread*2)]); if (g!==state.gen) return; paint(L,l); paint(R,r); }
+    status(''); updatePager(); preload();
+  }catch(e){ console.error(e); status('That page could not be drawn.', true); }
+}
+function preload(){
+  const base = state.single ? state.page : state.spread*2;
+  [base+1, base+2, base-1, base-2].forEach(i=>{ if (has(i)) aged(i).catch(()=>{}); });
+}
+
+async function flip(dir){
+  if (state.busy || !state.source) return;
+  const single=state.single;
+  if (single ? (dir>0 ? state.page>=state.source.count-1 : state.page<=0) : (dir>0 ? state.spread>=maxSpread() : state.spread<=0)) return;
+  state.busy=true; const g=state.gen;
+  try{
+    const pw=parseFloat(book.style.getPropertyValue('--pw'));
+    let anim;
+    if (single){
+      const cur=state.page, nxt=cur+dir;
+      const [cc,nc]=await Promise.all([get(cur),get(nxt)]); if (g!==state.gen) return;
+      leaf.style.left='0px'; leaf.style.transformOrigin='left center';
+      if (dir>0){ paint(front,cc); paint(back,null); paint(R,nc); anim=[{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}]; }
+      else { paint(front,nc); paint(back,null); anim=[{transform:'rotateY(-180deg)'},{transform:'rotateY(0deg)'}]; }
+      state.page=nxt; await run(anim); paint(R,nc);
+    } else {
+      const s=state.spread;
+      if (dir>0){
+        const [curR,newL,newR]=await Promise.all([get(2*s),get(2*s+1),get(2*s+2)]); if (g!==state.gen) return;
+        leaf.style.left=pw+'px'; leaf.style.transformOrigin='left center';
+        paint(front,curR); paint(back,newL); paint(R,newR);
+        state.spread=s+1; await run([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}]); paint(L,newL);
+      } else {
+        const [curL,newL,newR]=await Promise.all([get(2*s-1),get(2*s-3),get(2*s-2)]); if (g!==state.gen) return;
+        leaf.style.left='0px'; leaf.style.transformOrigin='right center';
+        paint(front,curL); paint(back,newR); paint(L,newL);
+        state.spread=s-1; await run([{transform:'rotateY(0deg)'},{transform:'rotateY(180deg)'}]); paint(R,newR);
+      }
+    }
+  } finally { leaf.hidden=true; state.busy=false; updatePager(); preload(); }
+}
+async function run(frames){
+  leaf.hidden=false;
+  if (reduceMotion) return;
+  const a=leaf.animate(frames,{duration:720,easing:'cubic-bezier(.45,.05,.3,1)',fill:'forwards'});
+  try{ await a.finished; }catch(e){}
+  a.cancel();
+}
+
+function status(t, err){ const s=$('#status'); s.textContent=t; s.classList.toggle('err', !!err); }
+
+async function useSource(src, metaHTML){
+  state.gen++; state.srcCache.clear(); state.outCache.clear();
+  state.source=src; state.spread=0; state.page=0;
+  await src.init();
+  const probe=Math.min(window.innerHeight*1.3,1200)*(window.devicePixelRatio||1);
+  state.renderH=Math.max(1000,Math.min(1700,Math.round(probe)));
+  $('#meta').innerHTML=metaHTML;
+  layout(); updatePager(); await show();
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function openFile(file){
+  if (!file) return;
+  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)){ status('That file isn’t a PDF. Choose a file ending in .pdf.', true); return; }
+  if (!pdfjs){ status('The PDF reader didn’t load. Check your connection and reload the page.', true); return; }
+  status('Opening '+file.name+'…');
+  try{
+    const data=new Uint8Array(await file.arrayBuffer());
+    const doc=await pdfjs.getDocument({data, isEvalSupported:false}).promise;
+    await useSource(pdfSource(doc,file.name), `<b>${esc(file.name)}</b> · ${doc.numPages} page${doc.numPages===1?'':'s'}. Use the arrow keys or click a page to turn it. Your file stays in this browser.`);
+  }catch(e){
+    console.error(e);
+    status(e && e.name==='PasswordException' ? 'This PDF is password-protected. Remove the password and try again.' : 'Couldn’t read that file. It may be damaged or not a real PDF.', true);
+  }
+}
+
+/* ---------- wiring ---------- */
+$('#file').addEventListener('change', e=>{ openFile(e.target.files[0]); e.target.value=''; });
+$('#prev').addEventListener('click', ()=>flip(-1));
+$('#next').addEventListener('click', ()=>flip(1));
+L.addEventListener('click', ()=>flip(-1));
+R.addEventListener('click', e=>{ if (state.single){ const r=R.getBoundingClientRect(); flip(e.clientX < r.left+r.width/3 ? -1 : 1); } else flip(1); });
+document.addEventListener('keydown', e=>{
+  if (e.target.matches('input')) return;
+  if (e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); flip(1); }
+  if (e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); flip(-1); }
+});
+let t;
+$('#age').addEventListener('input', e=>{ $('#ageOut').textContent=e.target.value; clearTimeout(t); t=setTimeout(()=>{ state.settings.age=+e.target.value; show(); },160); });
+document.querySelectorAll('input[name=paper]').forEach(r=>r.addEventListener('change', e=>{ state.settings.paper=e.target.value; show(); }));
+let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ const was=state.single; layout(); if (was!==state.single) show(); else updatePager(); },120); });
+
+const drop=$('#drop'); let depth=0;
+addEventListener('dragenter', e=>{ if ([...(e.dataTransfer?.types||[])].includes('Files')){ depth++; drop.hidden=false; } });
+addEventListener('dragleave', ()=>{ depth=Math.max(0,depth-1); if(!depth) drop.hidden=true; });
+addEventListener('dragover', e=>e.preventDefault());
+addEventListener('drop', e=>{ e.preventDefault(); depth=0; drop.hidden=true; openFile(e.dataTransfer.files[0]); });
+
+(async()=>{
+  try{ await Promise.race([Promise.all(['30px "IM Fell English"','italic 30px "IM Fell English"','30px "IM Fell English SC"'].map(f=>document.fonts.load(f))), new Promise(r=>setTimeout(r,2500))]); }catch(e){}
+  /*__PDF_INJECT__*/
+  const pre = window.__PDF__;
+  if (pre && pre.b64){
+    const bin = atob(pre.b64), u = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+    await openFile(new File([u], pre.name || 'document.pdf', {type:'application/pdf'}));
+    if (state.source) return;
+  }
+  await useSource(sampleSource(), $('#meta').innerHTML);
+})();
+})();
+</script>
+
+</body>
+</html>
