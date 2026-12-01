@@ -27,6 +27,12 @@ with st.sidebar:
         "Upload a PDF here, or use **Open a PDF** inside the viewer. "
         "Turn pages with the arrow keys or by clicking a page."
     )
+    st.link_button(
+        "Open the full-screen reader",
+        "https://charan-goml.github.io/old-folio/",
+        use_container_width=True,
+    )
+    st.caption("Opens the book on its own page, where Full screen fills your whole screen.")
     uploaded = st.file_uploader("PDF file", type=["pdf"])
     height = st.slider("Viewer height (px)", 600, 1400, 900, step=50)
 
